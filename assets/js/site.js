@@ -313,6 +313,27 @@
     offs.forEach(function (el) { bo.observe(el); });
   }
 
+  // Typing on a phone: hide the bottom bar and keep the focused field visible above the keyboard.
+  (function () {
+    var root = document.documentElement;
+    var isField = function (el) { return el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|file|reset|image|color)$/.test(el.type))); };
+    document.addEventListener('focusin', function (e) {
+      if (!isField(e.target)) return;
+      root.classList.add('is-typing');
+      var el = e.target;
+      var fit = function () {
+        var vv = window.visualViewport, r = el.getBoundingClientRect();
+        var top = vv ? vv.offsetTop : 0, h = vv ? vv.height : window.innerHeight;
+        if (r.top < top + 80 || r.bottom > top + h - 16) window.scrollBy({ top: (r.top + r.height / 2) - (top + h / 2), behavior: 'smooth' }); // centre it in the space above the keyboard
+      };
+      setTimeout(fit, 350);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', fit, { once: true });
+    });
+    document.addEventListener('focusout', function () {
+      setTimeout(function () { if (!isField(document.activeElement)) root.classList.remove('is-typing'); }, 80);
+    });
+  })();
+
   var yr = document.querySelector('[data-year]'); if (yr) yr.textContent = new Date().getFullYear();
   request();
 })();
